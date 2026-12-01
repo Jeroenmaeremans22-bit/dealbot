@@ -1,8 +1,8 @@
 """
-DealBot - scant Pepper.com (NL/BE) op prijsfouten, mega-kortingen en hete deals
+DealBot - scant Pepper (NL/BE), mydealz (DE) en dealabs (FR) op prijsfouten, mega-kortingen en hete deals
 en stuurt ze als pushmelding naar je gsm via Telegram.
 
-Draait in de cloud (GitHub Actions, elke ~10 min) of lokaal op je pc.
+Draait in de cloud (GitHub Actions, elke ~5 min) of lokaal op je pc.
 Bedienen doe je vanop je gsm met Telegram-commando's (/help).
 
   python dealbot.py           -> 1 scan (zo draait het in de cloud)
@@ -85,11 +85,11 @@ def parse_euro(s):
 def find_discount(text, price):
     """'-70%', '70% korting', 'normaal €X', 'van €X voor €Y' -> kortingspercentage."""
     best = 0
-    for m in re.finditer(r"-\s?(\d{2})\s?%|(\d{2})\s?%\s?(?:korting|off|goedkoper)", text, re.I):
+    for m in re.finditer(r"[-−–]\s?(\d{2})\s?%|(\d{2})\s?%\s?(?:korting|off|goedkoper|rabatt|reduziert|de réduction|de remise)", text, re.I):
         pct = int(m.group(1) or m.group(2))
         if pct <= 95:
             best = max(best, pct)
-    m = re.search(r"(?:normaal|adviesprijs|elders|was|van)\s*(?:prijs)?\s*:?\s*" + EURO, text, re.I)
+    m = re.search(r"(?:normaal|adviesprijs|elders|was|van|statt|uvp|au lieu de)\s*(?:prijs)?\s*:?\s*" + EURO, text, re.I)
     if m:
         old = parse_euro(m.group(1))
         if old and price is not None and 0 <= price < old:
@@ -126,28 +126,41 @@ def parse_feed(xml_bytes):
 
 
 # ------------------------------------------------------------------ filters
-def is_relevant_location(item, cfg):
-    """Online deals altijd; lokale winkeldeals enkel in je buurt of België."""
+LOCAL_RE = re.compile(r"\blokaa?l\b|\blokale\b|\bin de winkel\b|\bfiliaal\b|\boffline\b|\bin der filiale\b"
+                      r"|\ben magasin\b|\[local\]|\bmagasin physique\b", re.I)
+
+
+def is_relevant_location(item, cfg, feed):
+    """Online deals altijd; lokale winkeldeals enkel in je buurt of België.
+    Duitse/Franse feeds: enkel winkels die naar België leveren of digitaal zijn."""
     text = f"{item['title']} {item['desc'][:300]}".lower()
     merchant = item["merchant"].lower()
+    if feed.get("country", "nl") != "nl":
+        if LOCAL_RE.search(text):
+            return False
+        hay = f"{merchant} {item['title'].lower()}"
+        return any(ok.lower() in hay for ok in cfg["foreign_ok_merchants"])
     in_be = any(w in text for w in ("belgi", "(be)", " be ", ".be"))
     if merchant in {m.lower() for m in cfg["nl_only_merchants"]} and not in_be:
         return False
-    if re.search(r"\blokaa?l\b|\blokale\b|\bin de winkel\b|\bfiliaal\b", text):
+    if LOCAL_RE.search(text):
         return in_be or any(p.lower() in text for p in cfg["nearby_places"])
     return True
 
 
-def classify(item, source, s, cfg):
+def classify(item, feed, s, cfg):
     text = f"{item['title']} {item['desc']}"
     low = text.lower()
     disc = find_discount(text, item["price"])
-    if source == "prijsfout" or any(k in low for k in cfg["error_keywords"]):
+    if feed["type"] == "error" or any(k in low for k in cfg["error_keywords"]):
         return "🚨 PRIJSFOUT", f"~{disc}% korting" if disc else "gemeld als prijsfout"
+    hit = next((w for w in s.get("watch", []) if w.lower() in low), None)
+    if hit:
+        return "👀 VOLGLIJST", f"'{hit}'" + (f" · ~{disc}% korting" if disc else "")
     if disc >= s["min_discount_pct"]:
         return "💸 MEGA-KORTING", f"~{disc}% korting"
-    if item["temp"] is not None and item["temp"] >= s["min_temperature"]:
-        return "🔥 HETE DEAL", f"{item['temp']}° op Pepper"
+    if item["temp"] is not None and item["temp"] >= s["min_temperature"] * feed.get("temp_factor", 1):
+        return "🔥 HETE DEAL", f"{item['temp']}° (community-score)"
     if s["include_free"] and item["price"] == 0 and "gratis" in low \
             and not any(k in low for k in cfg["free_ignore"]):
         return "🎁 GRATIS", "gratis"
@@ -182,7 +195,10 @@ HELP = ("<b>DealBot commando's</b>\n"
         "/korting 60 - min. kortings-% voor een melding\n"
         "/temp 400 - min. Pepper-temperatuur (°) voor hete deals\n"
         "/gratis aan|uit - gratis dingen melden\n"
-        "/stil 23 7 - geen meldingen tussen 23u en 7u (/stil uit)")
+        "/stil 23 7 - geen meldingen tussen 23u en 7u (/stil uit)\n"
+        "/volg monster energy - elke deal op dit product melden\n"
+        "/vergeet monster energy - van je volglijst halen\n"
+        "/lijst - je volglijst bekijken")
 
 
 def handle_commands(tg, state):
@@ -221,6 +237,17 @@ def handle_commands(tg, state):
             elif len(args) == 2 and all(a.isdigit() for a in args):
                 s["quiet"] = [int(args[0]), int(args[1])]
                 tg.send(f"Stil van {args[0]}u tot {args[1]}u.")
+        elif cmd == "/volg" and args:
+            w = " ".join(args).lower()
+            if w not in s["watch"]:
+                s["watch"].append(w)
+            tg.send(f"👀 Ik volg nu: <b>{html.escape(w)}</b>")
+        elif cmd == "/vergeet" and args:
+            w = " ".join(args).lower()
+            s["watch"] = [x for x in s["watch"] if x != w]
+            tg.send(f"Niet meer gevolgd: {html.escape(w)}")
+        elif cmd == "/lijst":
+            tg.send("👀 <b>Volglijst</b>\n" + ("\n".join(f"• {html.escape(x)}" for x in s["watch"]) or "(leeg)"))
         elif cmd == "/status":
             q = s.get("quiet")
             tg.send(f"<b>Status</b>: {'⏸ gepauzeerd' if s['paused'] else '▶️ actief'}\n"
@@ -248,32 +275,37 @@ def scan(cfg, state, tg):
     first_run = not seen
     queue = state.setdefault("queue", [])
     ok = 0
-    for source, url in cfg["feeds"].items():
+    known = state.setdefault("known_feeds", [])
+    for feed in cfg["feeds"]:
+        new_feed = feed["name"] not in known      # nieuwe bron: eerst stil inlezen
         try:
-            items = fetch_feed(url)
+            items = fetch_feed(feed["url"])
             ok += 1
+            if new_feed:
+                known.append(feed["name"])
         except Exception as e:
-            log(f"Feed '{source}' mislukt: {e}")
+            log(f"Feed '{feed['name']}' mislukt: {e}")
             continue
         for item in items:
             if item["id"] in seen:
                 continue
             seen[item["id"]] = int(time.time())
-            if first_run or not is_relevant_location(item, cfg):
+            if first_run or new_feed or not is_relevant_location(item, cfg, feed):
                 continue
-            hit = classify(item, source, s, cfg)
+            hit = classify(item, feed, s, cfg)
             if hit:
-                log(f"{hit[0]}: {item['title'][:70]}")
-                queue.append([item, *hit])
+                flag = feed.get("flag", "")
+                log(f"{hit[0]} {flag}: {item['title'][:70]}")
+                queue.append([item, f"{hit[0]} {flag}".strip(), hit[1]])
 
-    # waarschuw 1x als Pepper een uur lang onbereikbaar is
+    # waarschuw 1x als alle feeds een half uur onbereikbaar zijn
     state["fails"] = 0 if ok else state.get("fails", 0) + 1
-    if state["fails"] == 6 and tg.chat_id:
-        tg.send("⚠️ DealBot kan Pepper al een uur niet bereiken. Ik probeer verder.")
+    if state["fails"] == 6 and tg.chat_id:   # 6 x 5 min
+        tg.send("⚠️ DealBot kan de dealsites al een half uur niet bereiken. Ik probeer verder.")
 
     # versturen (tenzij pauze of stille uren; dan blijft het in de wachtrij)
     if not s["paused"] and not is_quiet(s) and tg.chat_id:
-        for item, label, reason in queue[:15]:
+        for item, label, reason in queue[:20]:
             shop = f" @ {item['merchant']}" if item["merchant"] else ""
             tg.send(f"<b>{label}</b>\n{html.escape(item['title'])}\n"
                     f"💶 {html.escape(item['price_txt'] or '?')}{html.escape(shop)} · "
