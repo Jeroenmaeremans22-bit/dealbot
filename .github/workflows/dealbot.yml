@@ -1,0 +1,36 @@
+name: DealBot
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # elke 10 min (privé-repo? zet op "*/30 * * * *")
+  workflow_dispatch:          # handmatig starten via de Actions-knop
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dealbot
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python dealbot.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      - name: Geheugen opslaan
+        run: |
+          git config user.name "dealbot"
+          git config user.email "dealbot@users.noreply.github.com"
+          git add state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "state update" -q
+            git push -q
+          fi
