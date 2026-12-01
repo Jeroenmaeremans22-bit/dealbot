@@ -1,31 +1,174 @@
 {
   "telegram_token": "PLAK-HIER-JE-TOKEN (alleen nodig als je op je pc draait)",
-  "loop_minutes": 10,
-
-  "feeds": {
-    "prijsfout": "https://nl.pepper.com/rss/groep/prijsfout",
-    "hot": "https://nl.pepper.com/rss/hot",
-    "nieuw": "https://nl.pepper.com/rss/nieuw"
-  },
-
+  "loop_minutes": 5,
+  "feeds": [
+    {
+      "name": "prijsfout",
+      "url": "https://nl.pepper.com/rss/groep/prijsfout",
+      "type": "error"
+    },
+    {
+      "name": "hot",
+      "url": "https://nl.pepper.com/rss/hot",
+      "type": "hot"
+    },
+    {
+      "name": "nieuw",
+      "url": "https://nl.pepper.com/rss/nieuw",
+      "type": "new"
+    },
+    {
+      "name": "mydealz-preisfehler",
+      "url": "https://www.mydealz.de/rss/gruppe/preisfehler",
+      "type": "error",
+      "country": "de",
+      "flag": "🇩🇪"
+    },
+    {
+      "name": "mydealz-hot",
+      "url": "https://www.mydealz.de/rss/hot",
+      "type": "hot",
+      "country": "de",
+      "flag": "🇩🇪",
+      "temp_factor": 2.5
+    },
+    {
+      "name": "mydealz-nieuw",
+      "url": "https://www.mydealz.de/rss/new",
+      "type": "new",
+      "country": "de",
+      "flag": "🇩🇪"
+    },
+    {
+      "name": "dealabs-erreur",
+      "url": "https://www.dealabs.com/rss/groupe/erreur-de-prix",
+      "type": "error",
+      "country": "fr",
+      "flag": "🇫🇷"
+    },
+    {
+      "name": "dealabs-hot",
+      "url": "https://www.dealabs.com/rss/hot",
+      "type": "hot",
+      "country": "fr",
+      "flag": "🇫🇷",
+      "temp_factor": 1.5
+    },
+    {
+      "name": "dealabs-nieuw",
+      "url": "https://www.dealabs.com/rss/nouveaux",
+      "type": "new",
+      "country": "fr",
+      "flag": "🇫🇷"
+    }
+  ],
   "defaults": {
     "paused": false,
     "min_discount_pct": 60,
     "min_temperature": 400,
     "include_free": true,
-    "quiet": null
+    "quiet": null,
+    "watch": [
+      "monster energy"
+    ]
   },
-
-  "error_keywords": ["prijsfout", "prijs fout", "foutprijs", "price error", "pricing error", "prijsbug"],
-
-  "free_ignore": ["proefpakket", "sample", "staaltje", "winactie", "prijsvraag", "kans op", "adventskalender", "abonnement", "eerste maand"],
-
-  "nearby_places": [
-    "Sint-Katelijne-Waver", "Onze-Lieve-Vrouw-Waver", "Mechelen", "Duffel", "Lier", "Putte",
-    "Bonheiden", "Rijmenam", "Berlaar", "Nijlen", "Kessel", "Heist-op-den-Berg", "Itegem",
-    "Rumst", "Kontich", "Lint", "Boechout", "Willebroek", "Keerbergen", "Zemst", "Walem",
-    "Koningshooikt", "Beerzel", "Muizen", "Hombeek", "Heffen", "Leest", "Hever", "Bevel"
+  "error_keywords": [
+    "prijsfout",
+    "prijs fout",
+    "foutprijs",
+    "price error",
+    "pricing error",
+    "prijsbug",
+    "preisfehler",
+    "erreur de prix",
+    "prix erroné",
+    "bug de prix"
   ],
-
-  "nl_only_merchants": ["Dirk", "Plus", "Hoogvliet", "Vomar", "DekaMarkt", "Praxis", "Karwei", "Etos", "KPN", "Ziggo", "Odido", "NS"]
+  "free_ignore": [
+    "proefpakket",
+    "sample",
+    "staaltje",
+    "winactie",
+    "prijsvraag",
+    "kans op",
+    "adventskalender",
+    "abonnement",
+    "eerste maand",
+    "gewinnspiel",
+    "jeu concours",
+    "probe",
+    "échantillon"
+  ],
+  "nearby_places": [
+    "Sint-Katelijne-Waver",
+    "Onze-Lieve-Vrouw-Waver",
+    "Mechelen",
+    "Duffel",
+    "Lier",
+    "Putte",
+    "Bonheiden",
+    "Rijmenam",
+    "Berlaar",
+    "Nijlen",
+    "Kessel",
+    "Heist-op-den-Berg",
+    "Itegem",
+    "Rumst",
+    "Kontich",
+    "Lint",
+    "Boechout",
+    "Willebroek",
+    "Keerbergen",
+    "Zemst",
+    "Walem",
+    "Koningshooikt",
+    "Beerzel",
+    "Muizen",
+    "Hombeek",
+    "Heffen",
+    "Leest",
+    "Hever",
+    "Bevel"
+  ],
+  "nl_only_merchants": [
+    "Dirk",
+    "Plus",
+    "Hoogvliet",
+    "Vomar",
+    "DekaMarkt",
+    "Praxis",
+    "Karwei",
+    "Etos",
+    "KPN",
+    "Ziggo",
+    "Odido",
+    "NS"
+  ],
+  "foreign_ok_merchants": [
+    "Amazon",
+    "AliExpress",
+    "Temu",
+    "eBay",
+    "Steam",
+    "Epic Games",
+    "GOG",
+    "Fanatical",
+    "Humble",
+    "Instant Gaming",
+    "PlayStation",
+    "Xbox",
+    "Microsoft Store",
+    "Nintendo",
+    "Google Play",
+    "App Store",
+    "Ubisoft",
+    "EA app",
+    "Lego",
+    "Kindle",
+    "Audible",
+    "Udemy",
+    "Cdiscount",
+    "Alternate",
+    "Rakuten"
+  ]
 }
