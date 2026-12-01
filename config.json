@@ -1,0 +1,31 @@
+{
+  "telegram_token": "PLAK-HIER-JE-TOKEN (alleen nodig als je op je pc draait)",
+  "loop_minutes": 10,
+
+  "feeds": {
+    "prijsfout": "https://nl.pepper.com/rss/groep/prijsfout",
+    "hot": "https://nl.pepper.com/rss/hot",
+    "nieuw": "https://nl.pepper.com/rss/nieuw"
+  },
+
+  "defaults": {
+    "paused": false,
+    "min_discount_pct": 60,
+    "min_temperature": 400,
+    "include_free": true,
+    "quiet": null
+  },
+
+  "error_keywords": ["prijsfout", "prijs fout", "foutprijs", "price error", "pricing error", "prijsbug"],
+
+  "free_ignore": ["proefpakket", "sample", "staaltje", "winactie", "prijsvraag", "kans op", "adventskalender", "abonnement", "eerste maand"],
+
+  "nearby_places": [
+    "Sint-Katelijne-Waver", "Onze-Lieve-Vrouw-Waver", "Mechelen", "Duffel", "Lier", "Putte",
+    "Bonheiden", "Rijmenam", "Berlaar", "Nijlen", "Kessel", "Heist-op-den-Berg", "Itegem",
+    "Rumst", "Kontich", "Lint", "Boechout", "Willebroek", "Keerbergen", "Zemst", "Walem",
+    "Koningshooikt", "Beerzel", "Muizen", "Hombeek", "Heffen", "Leest", "Hever", "Bevel"
+  ],
+
+  "nl_only_merchants": ["Dirk", "Plus", "Hoogvliet", "Vomar", "DekaMarkt", "Praxis", "Karwei", "Etos", "KPN", "Ziggo", "Odido", "NS"]
+}
